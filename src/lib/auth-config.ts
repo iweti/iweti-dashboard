@@ -1,6 +1,8 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Pool } from "pg";
 
+export const authCookiePrefix = "iweti-dashboard";
+
 export function createAuthConfig() {
   const { DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL, VERCEL } =
     process.env;
@@ -43,7 +45,7 @@ export function createAuthConfig() {
       customRules: { "/sign-in/email": { window: 60, max: 10 } },
     },
     advanced: {
-      cookiePrefix: "iweti-dashboard",
+      cookiePrefix: authCookiePrefix,
       useSecureCookies: secure,
       ipAddress: {
         ipAddressHeaders: [
