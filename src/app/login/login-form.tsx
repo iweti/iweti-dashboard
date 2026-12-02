@@ -20,7 +20,7 @@ export function LoginForm() {
       const response = await fetch("/api/auth/sign-in/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, rememberMe: false }),
+        body: JSON.stringify({ email, password }),
       });
 
       if (response.ok) {

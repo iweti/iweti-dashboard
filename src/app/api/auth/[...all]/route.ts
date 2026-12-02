@@ -9,15 +9,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await getAuth().handler(request);
-    for (const cookie of response.headers.getSetCookie()) {
-      headers.append("Set-Cookie", cookie);
-    }
-    const retryAfter = response.headers.get("Retry-After");
-    if (retryAfter) headers.set("Retry-After", retryAfter);
-
-    // The browser stores the session cookie without receiving a token in JSON.
-    return new Response(null, { status: response.status, headers });
+    return await getAuth().handler(request);
   } catch (error) {
     console.error(
       "Falha no serviço de autenticação",
