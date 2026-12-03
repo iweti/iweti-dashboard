@@ -252,3 +252,178 @@ button.secondary {
 button.secondary:hover:not(:disabled) {
   background: var(--background);
 }
+
+.editor-heading,
+.editor-actions,
+.editor-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.editor-heading {
+  justify-content: space-between;
+}
+
+.editor-back,
+.editor-button,
+.editor-filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.editor-back {
+  margin-bottom: 0.75rem;
+}
+
+.editor-inline {
+  margin: 0.5rem 0 0;
+}
+
+.editor-button {
+  padding: 0.65rem 1rem;
+  border-radius: 0.55rem;
+  background: var(--accent);
+  color: white;
+  text-decoration: none;
+}
+
+.editor-button:hover {
+  background: var(--accent-hover);
+}
+
+.editor-form,
+.editor-list,
+.editor-card {
+  width: min(100%, 55rem);
+  margin-block: 1.5rem;
+}
+
+.editor-form,
+.editor-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.editor-list {
+  padding: 0;
+  list-style: none;
+}
+
+.editor-list a,
+.editor-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.editor-list a {
+  text-decoration: none;
+}
+
+.editor-list a:hover {
+  border-color: var(--accent);
+}
+
+.editor-list a span,
+.editor-meta {
+  color: var(--muted);
+}
+
+.editor-filters {
+  margin-top: 0.75rem;
+}
+
+.editor-filters a {
+  padding: 0.25rem 0.75rem;
+}
+
+.editor-filters a[aria-current="page"] {
+  border-radius: 0.55rem;
+  background: var(--surface);
+}
+
+.editor-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.85rem;
+}
+
+.editor-form textarea,
+.editor-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.editor-form textarea {
+  resize: vertical;
+}
+
+.editor-form .markdown-input {
+  font-family: ui-monospace, monospace;
+}
+
+.editor-message {
+  margin-block: 0.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.article-preview {
+  line-height: 1.55;
+}
+
+.article-preview img {
+  max-width: 100%;
+  height: auto;
+}
+
+.article-preview pre {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.editor-check {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-block: 1rem;
+}
+
+.editor-check input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.editor-card summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.editor-counts {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.editor-counts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}

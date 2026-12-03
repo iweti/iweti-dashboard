@@ -2,25 +2,14 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { cookies } from "next/headers";
-import { Pool } from "pg";
 import { verifyPassword } from "./credentials";
+import { database } from "./database";
 
-let pool: Pool | undefined;
 const sessionSeconds = 8 * 60 * 60;
 const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 const localCookieName = "iweti-dashboard-session";
 const secureCookieName = `__Host-${localCookieName}`;
 const sessionTokenPattern = /^[\w-]{43}$/;
-
-function database() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("Configure DATABASE_URL.");
-  return (pool ??= new Pool({
-    connectionString,
-    connectionTimeoutMillis: 5_000,
-    max: 5,
-  }));
-}
 
 function dashboardOrigin() {
   const configured =

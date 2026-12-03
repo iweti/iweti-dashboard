@@ -15,9 +15,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node src/lib/auth.test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-auth.mjs",
-    "db:create-user": "node --env-file-if-exists=.env.local scripts/create-user.mjs"
+    "db:create-user": "node --env-file-if-exists=.env.local scripts/create-user.mjs",
+    "db:import-blog": "node --env-file-if-exists=.env.local scripts/import-blog.mjs"
   },
   "dependencies": {
+    "micromark": "^4.0.3",
     "next": "16.4.5",
     "pg": "8.23.1",
     "react": "19.3.1",
@@ -32,7 +34,8 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.5",
     "prettier": "3.9.10",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
