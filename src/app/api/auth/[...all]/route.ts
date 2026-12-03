@@ -6,7 +6,7 @@ import {
   sessionCookie,
   startSession,
 } from "@/lib/auth";
-import { normalizeEmail, validPassword } from "@/lib/credentials";
+import { readLoginRequest } from "@/lib/login-request";
 
 function emptyResponse(status: number) {
   return new NextResponse(null, {
@@ -39,13 +39,10 @@ export async function POST(request: NextRequest) {
       return response;
     }
 
-    const fields: { email?: unknown; password?: unknown } | null = await request
-      .json()
-      .catch(() => null);
-    const email = normalizeEmail(fields?.email);
-    if (!email || !validPassword(fields?.password)) return emptyResponse(400);
+    const login = await readLoginRequest(request);
+    if ("status" in login) return emptyResponse(login.status);
 
-    const token = await startSession(email, fields.password);
+    const token = await startSession(login.email, login.password);
     if (!token) return emptyResponse(401);
 
     const response = emptyResponse(200);

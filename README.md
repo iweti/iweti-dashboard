@@ -32,3 +32,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.dashboard_login_limits TO iweti_d
 ```
 
 No Vercel, use `DATABASE_URL` com a conexão do papel da aplicação e `DASHBOARD_ORIGIN` com a origem HTTPS do painel. A variável anterior `BETTER_AUTH_URL` também é aceita durante a transição.
+
+Execute `npm test`, `npm run lint`, `npm run typecheck`, `npm run format:check` e `npm run build` para validar. A documentação central fica no [vault IWETI](https://github.com/iweti/iweti-obsidian).
