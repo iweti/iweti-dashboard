@@ -1,11 +1,11 @@
 import "server-only";
-import { betterAuth } from "better-auth";
 import { createAuthConfig } from "./auth-config";
+import { createAuth } from "./auth-session";
 
-type Auth = ReturnType<typeof betterAuth<ReturnType<typeof createAuthConfig>>>;
+type Auth = ReturnType<typeof createAuth>;
 
 let auth: Auth | undefined;
 
 export function getAuth() {
-  return (auth ??= betterAuth(createAuthConfig()));
+  return (auth ??= createAuth(createAuthConfig()));
 }
