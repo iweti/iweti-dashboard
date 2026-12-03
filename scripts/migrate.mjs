@@ -10,11 +10,12 @@ const database = new Client({
 });
 try {
   await database.connect();
-  for (const file of ["auth-schema.sql", "blog-schema.sql"]) {
-    const sql = await readFile(new URL(file, import.meta.url), "utf8");
-    await database.query(sql);
-  }
-  console.log("Tabelas de autenticação e blog atualizadas.");
+  const sql = await readFile(
+    new URL("blog-schema.sql", import.meta.url),
+    "utf8",
+  );
+  await database.query(sql);
+  console.log("Tabelas do blog atualizadas.");
 } finally {
   await database.end();
 }

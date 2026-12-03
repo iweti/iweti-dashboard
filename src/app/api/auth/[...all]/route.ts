@@ -1,10 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import {
   allowLogin,
-  endSession,
+  dashboardAuth,
   isDashboardOrigin,
   sessionCookie,
-  startSession,
 } from "@/lib/auth";
 import { readLoginRequest } from "@/lib/login-request";
 
@@ -27,13 +26,15 @@ export async function POST(request: NextRequest) {
     }
     const cookie = sessionCookie();
     if (path === "/api/auth/sign-out") {
-      await endSession(request.cookies.get(cookie.name)?.value);
       const response = emptyResponse(204);
       response.cookies.set({ ...cookie, value: "", maxAge: 0 });
       return response;
     }
 
-    if (!(await allowLogin(request.headers))) {
+    const auth = dashboardAuth();
+    if (!auth) throw new Error("Configure as credenciais do painel.");
+
+    if (!allowLogin()) {
       const response = emptyResponse(429);
       response.headers.set("Retry-After", "60");
       return response;
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     const login = await readLoginRequest(request);
     if ("status" in login) return emptyResponse(login.status);
 
-    const token = await startSession(login.email, login.password);
+    const token = auth.startSession(login.email, login.password);
     if (!token) return emptyResponse(401);
 
     const response = emptyResponse(200);

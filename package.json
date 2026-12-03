@@ -14,8 +14,7 @@
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node src/lib/auth.test.ts",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-auth.mjs",
-    "db:create-user": "node --env-file-if-exists=.env.local scripts/create-user.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "db:import-blog": "node --env-file-if-exists=.env.local scripts/import-blog.mjs"
   },
   "dependencies": {
