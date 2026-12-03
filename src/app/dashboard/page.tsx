@@ -1,24 +1,23 @@
-import { getSessionCookie } from "better-auth/cookies";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getAuth } from "@/lib/auth";
-import { authCookiePrefix } from "@/lib/auth-config";
+import { sessionEmail } from "@/lib/auth";
+import { projects } from "./projects";
 import { SignOutButton } from "./sign-out-button";
 
 export const metadata: Metadata = { title: "Painel" };
 
-export default async function DashboardPage() {
-  const requestHeaders = await headers();
-  const session = getSessionCookie(requestHeaders, {
-    cookiePrefix: authCookiePrefix,
-  })
-    ? await getAuth().api.getSession({ headers: requestHeaders })
-    : null;
-  if (!session) redirect("/login");
+export default async function DashboardPage({
+  searchParams,
+}: PageProps<"/dashboard">) {
+  const email = await sessionEmail();
+  if (!email) redirect("/login");
+
+  const { projeto } = await searchParams;
+  const selectedProject = projects.find(({ slug }) => slug === projeto);
 
   return (
-    <main className="dashboard">
+    <div className="dashboard">
       <header className="dashboard-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
@@ -28,10 +27,47 @@ export default async function DashboardPage() {
         </div>
         <SignOutButton />
       </header>
-      <section className="dashboard-body" aria-labelledby="dashboard-title">
-        <h1 id="dashboard-title">Painel IWETI</h1>
-        <p className="description">Conectado como {session.user.email}</p>
-      </section>
-    </main>
+      <div className="dashboard-layout">
+        <nav className="dashboard-sidebar" aria-label="Navegação do painel">
+          <Link
+            className="dashboard-nav-link"
+            href="/dashboard"
+            aria-current={selectedProject ? undefined : "page"}
+          >
+            Visão geral
+          </Link>
+          <h2 className="dashboard-nav-heading" id="dashboard-projects-heading">
+            Projetos
+          </h2>
+          <ul
+            className="dashboard-project-list"
+            aria-labelledby="dashboard-projects-heading"
+          >
+            {projects.map((project) => (
+              <li key={project.slug}>
+                <Link
+                  className="dashboard-nav-link"
+                  href={{
+                    pathname: "/dashboard",
+                    query: { projeto: project.slug },
+                  }}
+                  aria-current={
+                    selectedProject === project ? "page" : undefined
+                  }
+                >
+                  {project.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <main className="dashboard-body">
+          <h1>{selectedProject?.name ?? "Painel IWETI"}</h1>
+          <p className="description">
+            {selectedProject?.description ?? `Conectado como ${email}`}
+          </p>
+        </main>
+      </div>
+    </div>
   );
 }

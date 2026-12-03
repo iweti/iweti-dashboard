@@ -13,10 +13,10 @@
     "lint": "eslint . --max-warnings=0",
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-auth.mjs"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-auth.mjs",
+    "db:create-user": "node --env-file-if-exists=.env.local scripts/create-user.mjs"
   },
   "dependencies": {
-    "better-auth": "1.7.29",
     "next": "16.4.5",
     "pg": "8.23.1",
     "react": "19.3.1",
