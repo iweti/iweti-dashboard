@@ -1,0 +1,261 @@
+---
+import Pagination from "@/components/Pagination.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import { blogFilters, listBlogPosts } from "@/lib/blog";
+import { communicationDate, pageNumber } from "@/lib/editorial-ui";
+
+const path = "/dashboard/blog";
+const searchParams = Astro.url.searchParams;
+const filter =
+  blogFilters.find(({ value }) => value === searchParams.get("estado")) ??
+  blogFilters[0];
+const search = (searchParams.get("q") ?? "").trim().slice(0, 180);
+const page = pageNumber(searchParams.get("pagina"));
+const query: Record<string, string> = { estado: filter.value };
+if (search) query.q = search;
+const archived = searchParams.get("resultado") === "arquivado";
+const result = await listBlogPosts(filter.value, search, page).catch(
+  (error: unknown) => {
+    console.error("Falha ao consultar a lista do blog.", error);
+    return null;
+  },
+);
+if (!result) Astro.response.status = 503;
+
+function filterHref(value: string) {
+  const params = new URLSearchParams();
+  if (value !== "ativos") params.set("estado", value);
+  if (search) params.set("q", search);
+  return params.size ? `${path}?${params}` : path;
+}
+---
+
+<DashboardLayout title="Blog">
+  <div class="editor-heading">
+    <h1>Blog</h1>
+    {result && (
+      <a class="editor-button" href={`${path}/novo`}>
+        Novo artigo
+      </a>
+    )}
+  </div>
+  {archived && (
+    <p role="status" class="description">
+      Artigo arquivado.
+    </p>
+  )}
+  {result ? (
+    <>
+      <nav class="editor-filters" aria-label="Filtrar artigos por estado">
+        {blogFilters.map(({ value, label }) => (
+          <a
+            href={filterHref(value)}
+            aria-current={value === filter.value ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <form action={path} method="get" class="blog-search" role="search">
+        <input type="hidden" name="estado" value={filter.value} />
+        <label class="field">
+          Buscar artigos
+          <input
+            type="search"
+            name="q"
+            placeholder="Título ou slug"
+            value={search}
+            maxlength="180"
+          />
+        </label>
+        <button type="submit" class="secondary">
+          Buscar
+        </button>
+        {search && (
+          <a
+            href={
+              filter.value === "ativos"
+                ? path
+                : `${path}?estado=${filter.value}`
+            }
+          >
+            Limpar busca
+          </a>
+        )}
+      </form>
+      {result.posts.length ? (
+        <table class="blog-table" aria-label="Artigos" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">
+                Artigo
+              </th>
+              <th scope="col" role="columnheader">
+                Categoria
+              </th>
+              <th scope="col" role="columnheader">
+                Estado
+              </th>
+              <th scope="col" role="columnheader">
+                Última edição
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {result.posts.map(
+              ({
+                slug,
+                title,
+                category,
+                updatedAt,
+                archived,
+                published,
+                changed,
+              }) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    <a href={`${path}/${slug}`}>{title}</a>
+                  </th>
+                  <td role="cell">
+                    <span class="mobile-label" aria-hidden="true">
+                      Categoria
+                    </span>
+                    {category}
+                  </td>
+                  <td role="cell">
+                    <span class="mobile-label" aria-hidden="true">
+                      Estado
+                    </span>
+                    {archived
+                      ? "Arquivado"
+                      : published
+                        ? "Publicado"
+                        : "Rascunho"}
+                    {published && changed && (
+                      <small>Alterações no rascunho</small>
+                    )}
+                  </td>
+                  <td role="cell">
+                    <span class="mobile-label" aria-hidden="true">
+                      Última edição
+                    </span>
+                    <time datetime={updatedAt.toISOString()}>
+                      {communicationDate(updatedAt.toISOString())}
+                    </time>
+                  </td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      ) : (
+        <p class="description">Nenhum artigo encontrado.</p>
+      )}
+      <Pagination
+        path={path}
+        page={page}
+        hasMore={result.hasMore}
+        query={query}
+      />
+    </>
+  ) : (
+    <p class="description" role="alert">
+      O blog está indisponível. Tente novamente mais tarde.
+    </p>
+  )}
+</DashboardLayout>
+
+<style>
+  .blog-search {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block: 1rem;
+  }
+
+  .blog-search .field {
+    flex: 1 1 12rem;
+    max-width: 24rem;
+  }
+
+  .blog-search a {
+    align-self: center;
+  }
+
+  .blog-table {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-spacing: 0;
+    border-radius: 0.65rem;
+    background: var(--surface);
+    text-align: start;
+  }
+
+  .blog-table th,
+  .blog-table td {
+    padding: 0.8rem 1rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .blog-table tbody tr > * {
+    border-top: 1px solid var(--line);
+  }
+
+  .blog-table a {
+    color: var(--accent);
+  }
+
+  .blog-table small {
+    display: block;
+    color: var(--muted);
+  }
+
+  .mobile-label {
+    display: none;
+  }
+
+  @media (max-width: 46rem) {
+    .blog-table,
+    .blog-table tbody,
+    .blog-table tr {
+      display: grid;
+    }
+
+    .blog-table {
+      border: 0;
+      background: transparent;
+    }
+
+    .blog-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+
+    .blog-table tbody {
+      gap: 0.65rem;
+    }
+
+    .blog-table tr {
+      padding: 0.7rem 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 0.65rem;
+      background: var(--surface);
+    }
+
+    .blog-table tbody tr > * {
+      padding: 0.25rem 0;
+      border: 0;
+    }
+
+    .mobile-label {
+      display: inline-block;
+      margin-inline-end: 0.55rem;
+      color: var(--muted);
+    }
+  }
+</style>

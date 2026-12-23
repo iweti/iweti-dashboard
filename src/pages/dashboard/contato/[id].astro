@@ -1,0 +1,57 @@
+---
+import ContactReadStatus from "@/components/ContactReadStatus.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import {
+  EditorialApiError,
+  editorialApi,
+  editorialErrorMessage,
+  type Contact,
+} from "@/lib/editorial-api";
+import { communicationDate, pageNumber } from "@/lib/editorial-ui";
+import { uuidPattern } from "@/lib/inputs";
+
+const id = Astro.params.id ?? "";
+if (!uuidPattern.test(id)) return Astro.rewrite("/404");
+const back = new URLSearchParams({
+  estado: Astro.url.searchParams.get("estado") ?? "",
+  pagina: String(pageNumber(Astro.url.searchParams.get("pagina"))),
+});
+const result = await editorialApi<Contact>(`contatos/${id}`).catch(
+  (error: unknown) =>
+    error instanceof EditorialApiError && error.status === 404
+      ? null
+      : { error: editorialErrorMessage(error) },
+);
+if (!result) return Astro.rewrite("/404");
+---
+
+<DashboardLayout title="Mensagem de contato">
+  <a href={`/dashboard/contato?${back}`} class="editor-back">
+    Voltar às mensagens
+  </a>
+  {"error" in result ? (
+    <p role="alert" class="form-error">
+      {result.error}
+    </p>
+  ) : (
+    <>
+      <h1 class="editor-message">{result.assunto}</h1>
+      <div class="editor-card">
+        <p>
+          <strong>{result.nome}</strong> ·
+          <a href={`mailto:${encodeURIComponent(result.email)}`}>
+            {result.email}
+          </a>
+        </p>
+        <p class="editor-meta">
+          {communicationDate(result.recebido_em)} ·
+          <span id="contact-read-status">
+            {result.lido_em ? "Lida" : "Não lida"}
+          </span>
+        </p>
+        <p class="editor-message">{result.mensagem}</p>
+      </div>
+      <ContactReadStatus id={id} read={Boolean(result.lido_em)} />
+    </>
+  )}
+</DashboardLayout>

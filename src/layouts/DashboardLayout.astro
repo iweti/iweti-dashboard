@@ -1,0 +1,32 @@
+---
+import DashboardNavigation from "@/components/DashboardNavigation.astro";
+import NexusBrand from "@/components/NexusBrand.astro";
+import SignOutButton from "@/components/SignOutButton.astro";
+import BaseLayout from "./BaseLayout.astro";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <div class="dashboard">
+    <header class="dashboard-header">
+      <a class="dashboard-brand" href="/dashboard">
+        <NexusBrand />
+      </a>
+      <div class="dashboard-account">
+        <span class="dashboard-workspace">Workspace IWETI</span>
+        <SignOutButton />
+      </div>
+    </header>
+    <div class="dashboard-layout">
+      <DashboardNavigation />
+      <main class="dashboard-body">
+        <slot />
+      </main>
+    </div>
+  </div>
+</BaseLayout>

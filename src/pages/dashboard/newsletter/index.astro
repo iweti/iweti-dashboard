@@ -1,0 +1,58 @@
+---
+import Pagination from "@/components/Pagination.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import {
+  editorialApi,
+  editorialErrorMessage,
+  type CampaignSummary,
+} from "@/lib/editorial-api";
+import { communicationDate, pageNumber } from "@/lib/editorial-ui";
+
+const page = pageNumber(Astro.url.searchParams.get("pagina"));
+const result = await editorialApi<{
+  campanhas: CampaignSummary[];
+  mais: boolean;
+}>(`campanhas?pagina=${page}`).catch((error: unknown) => ({
+  error: editorialErrorMessage(error),
+}));
+---
+
+<DashboardLayout title="Newsletter">
+  <div class="editor-heading">
+    <h1>Newsletter</h1>
+    <a class="editor-button" href="/dashboard/newsletter/nova">
+      Nova edição
+    </a>
+  </div>
+  {"error" in result ? (
+    <p role="alert" class="form-error">
+      {result.error}
+    </p>
+  ) : (
+    <>
+      {result.campanhas.length === 0 ? (
+        <p class="description">Nenhuma edição cadastrada.</p>
+      ) : (
+        <ul class="editor-list">
+          {result.campanhas.map(({ id, assunto, criada_em, solicitada_em }) => (
+            <li>
+              <a href={`/dashboard/newsletter/${id}`}>
+                <strong>{assunto}</strong>
+                <span>
+                  {solicitada_em
+                    ? `Envio solicitado em ${communicationDate(solicitada_em)}`
+                    : `Rascunho · ${communicationDate(criada_em)}`}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Pagination
+        path="/dashboard/newsletter"
+        page={page}
+        hasMore={result.mais}
+      />
+    </>
+  )}
+</DashboardLayout>

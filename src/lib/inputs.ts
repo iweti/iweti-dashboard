@@ -7,7 +7,11 @@ export function formText(form: FormData, name: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export type FormFeedback = { error?: string; message?: string };
+export type FormFeedback = {
+  error?: string;
+  message?: string;
+  redirectTo?: string;
+};
 
 export function httpUrl(value: string | undefined) {
   const url = value && URL.parse(value);

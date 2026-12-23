@@ -1,0 +1,68 @@
+---
+import CampaignEditor from "@/components/CampaignEditor.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import {
+  deliveryLabels,
+  EditorialApiError,
+  editorialApi,
+  editorialErrorMessage,
+  type Campaign,
+} from "@/lib/editorial-api";
+import { communicationDate } from "@/lib/editorial-ui";
+import { uuidPattern } from "@/lib/inputs";
+
+const id = Astro.params.id ?? "";
+if (!uuidPattern.test(id)) return Astro.rewrite("/404");
+const result = await editorialApi<Campaign>(`campanhas/${id}`).catch(
+  (error: unknown) =>
+    error instanceof EditorialApiError && error.status === 404
+      ? null
+      : { error: editorialErrorMessage(error) },
+);
+if (!result) return Astro.rewrite("/404");
+const saved = Astro.url.searchParams.get("resultado") === "salvo";
+---
+
+<DashboardLayout title="Edição da newsletter">
+  <a class="editor-back" href="/dashboard/newsletter">
+    Voltar à newsletter
+  </a>
+  <h1>Edição da newsletter</h1>
+  {"error" in result ? (
+    <p role="alert" class="form-error">
+      {result.error}
+    </p>
+  ) : result.solicitada_em ? (
+    <section aria-label="Resultado do disparo" class="editor-card">
+      <h2 class="editor-message">{result.assunto}</h2>
+      <p class="editor-meta">
+        Disparo solicitado em {communicationDate(result.solicitada_em)} por{" "}
+        {result.enviada_por}.
+      </p>
+      <p class="editor-message">{result.corpo}</p>
+      <dl class="editor-counts">
+        {Object.entries(deliveryLabels).map(([status, label]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>
+              {result.entregas[status as keyof typeof deliveryLabels] ?? 0}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <a href={`/dashboard/newsletter/${id}`}>Atualizar resultado</a>
+    </section>
+  ) : (
+    <>
+      {saved && <p role="status">Edição salva.</p>}
+      <CampaignEditor
+        id={id}
+        sender={Astro.locals.sessionEmail}
+        version={result.versao}
+        initialSubject={result.assunto}
+        initialBody={result.corpo}
+        subscribers={result.inscritos}
+      />
+    </>
+  )}
+</DashboardLayout>

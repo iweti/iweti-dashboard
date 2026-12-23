@@ -1,0 +1,75 @@
+---
+import Pagination from "@/components/Pagination.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import {
+  editorialApi,
+  editorialErrorMessage,
+  type ContactSummary,
+} from "@/lib/editorial-api";
+import { communicationDate, pageNumber } from "@/lib/editorial-ui";
+
+const filters = [
+  { value: "", label: "Todas" },
+  { value: "nao-lidas", label: "Não lidas" },
+  { value: "lidas", label: "Lidas" },
+];
+const state = Astro.url.searchParams.get("estado");
+const filter = filters.find(({ value }) => value === state)?.value ?? "";
+const page = pageNumber(Astro.url.searchParams.get("pagina"));
+const path = "/dashboard/contato";
+const query = new URLSearchParams({ estado: filter, pagina: String(page) });
+
+const result = await editorialApi<{
+  mensagens: ContactSummary[];
+  mais: boolean;
+}>(`contatos?${query}`).catch((error: unknown) => ({
+  error: editorialErrorMessage(error),
+}));
+---
+
+<DashboardLayout title="Mensagens de contato">
+  <h1>Mensagens de contato</h1>
+  <nav aria-label="Filtrar mensagens" class="editor-filters">
+    {filters.map(({ value, label }) => (
+      <a
+        href={value ? `${path}?estado=${value}` : path}
+        aria-current={filter === value ? "page" : undefined}
+      >
+        {label}
+      </a>
+    ))}
+  </nav>
+  {"error" in result ? (
+    <p role="alert" class="form-error">
+      {result.error}
+    </p>
+  ) : (
+    <>
+      {result.mensagens.length === 0 ? (
+        <p class="description">Nenhuma mensagem nesta página.</p>
+      ) : (
+        <ul class="editor-list">
+          {result.mensagens.map(
+            ({ id, assunto, nome, recebido_em, lido_em }) => (
+              <li>
+                <a href={`${path}/${id}?${query}`}>
+                  <strong>{assunto}</strong>
+                  <span>
+                    {nome} · {communicationDate(recebido_em)}
+                  </span>
+                  <span>{lido_em ? "Lida" : "Não lida"}</span>
+                </a>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      <Pagination
+        path={path}
+        page={page}
+        hasMore={result.mais}
+        query={filter ? { estado: filter } : undefined}
+      />
+    </>
+  )}
+</DashboardLayout>

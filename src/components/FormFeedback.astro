@@ -1,0 +1,15 @@
+---
+interface Props {
+  pending?: string;
+}
+
+const { pending } = Astro.props;
+---
+
+{pending && (
+  <p role="status" data-form-pending hidden>
+    {pending}
+  </p>
+)}
+<p role="alert" class="form-error" data-form-error hidden></p>
+<p role="status" data-form-message hidden></p>

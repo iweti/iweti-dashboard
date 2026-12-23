@@ -1,0 +1,20 @@
+---
+interface Props {
+  path: string;
+  page: number;
+  hasMore: boolean;
+  query?: Record<string, string>;
+}
+
+const { path, page, hasMore, query } = Astro.props;
+const href = (page: number) =>
+  `${path}?${new URLSearchParams({ ...query, pagina: String(page) })}`;
+---
+
+{(page > 1 || hasMore) && (
+  <nav aria-label="Paginação" class="editor-filters">
+    {page > 1 && <a href={href(page - 1)}>Página anterior</a>}
+    <span>Página {page}</span>
+    {hasMore && <a href={href(page + 1)}>Próxima página</a>}
+  </nav>
+)}

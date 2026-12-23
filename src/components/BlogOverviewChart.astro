@@ -1,0 +1,166 @@
+---
+interface Props {
+  monthly: Array<{ month: string; count: number }>;
+}
+
+const { monthly } = Astro.props;
+const shortMonth = new Intl.DateTimeFormat("pt-BR", {
+  month: "short",
+  timeZone: "UTC",
+});
+const fullMonth = new Intl.DateTimeFormat("pt-BR", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const monthDate = (month: string) => new Date(`${month}-01T00:00:00Z`);
+---
+
+<section class="publication-chart" aria-labelledby="publication-chart-heading">
+  <h2 id="publication-chart-heading">Artigos publicados</h2>
+  <p>Por mês da data editorial</p>
+  <div data-publication-chart>
+    <canvas aria-hidden="true" hidden></canvas>
+    <ul class="chart-labels" aria-label="Quantidade de artigos por mês">
+      {monthly.map(({ month, count }) => {
+        const date = monthDate(month);
+        return (
+          <li data-count={count}>
+            <span aria-hidden="true">
+              {shortMonth.format(date).replace(/\.$/, "")}
+            </span>
+            <span class="chart-value" aria-hidden="true">
+              {count}
+            </span>
+            <span class="chart-text">
+              {fullMonth.format(date)}: {count}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .publication-chart {
+    min-width: 0;
+    padding: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+    background: var(--surface);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 680;
+  }
+
+  p {
+    margin: 0.2rem 0 0.8rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  canvas:not([hidden]) {
+    display: block;
+    width: 100%;
+    height: clamp(8.5rem, 22vw, 13rem);
+  }
+
+  .chart-labels {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0;
+    padding: 0.4rem 0 0 1.75rem;
+    list-style: none;
+  }
+
+  .chart-labels li {
+    display: grid;
+    gap: 0.15rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .chart-value {
+    color: var(--text);
+    font-weight: 650;
+  }
+
+  .chart-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  const chart = document.querySelector("[data-publication-chart]");
+  const canvas = chart?.querySelector("canvas");
+  const context = canvas?.getContext("2d");
+  const counts = Array.from(
+    chart?.querySelectorAll<HTMLElement>("[data-count]") ?? [],
+    (point) => Number(point.dataset.count),
+  );
+
+  if (canvas && context && counts.length) {
+    canvas.hidden = false;
+
+    const draw = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+
+      const left = 28;
+      const bottom = height - 6;
+      const plotHeight = bottom - 8;
+      const step = Math.max(1, Math.ceil(Math.max(...counts) / 4));
+      const points = counts.map((count, index) => ({
+        x: left + ((index + 0.5) * (width - left)) / counts.length,
+        y: bottom - (count * plotHeight) / (step * 4),
+      }));
+
+      context.font = "11px system-ui";
+      context.fillStyle = "#536176";
+      context.textAlign = "right";
+      context.textBaseline = "middle";
+      context.strokeStyle = "#e0e7f0";
+      for (let index = 0; index <= 4; index++) {
+        const y = bottom - (index * plotHeight) / 4;
+        context.fillText(String(index * step), left - 7, y, left - 9);
+        context.beginPath();
+        context.moveTo(left, y);
+        context.lineTo(width, y);
+        context.stroke();
+      }
+
+      context.beginPath();
+      context.moveTo(points[0].x, bottom);
+      for (const point of points) context.lineTo(point.x, point.y);
+      context.lineTo(points.at(-1)!.x, bottom);
+      context.closePath();
+      context.fillStyle = "#dbe8fc";
+      context.fill();
+
+      context.beginPath();
+      context.moveTo(points[0].x, points[0].y);
+      for (const point of points.slice(1)) context.lineTo(point.x, point.y);
+      context.strokeStyle = "#2563eb";
+      context.lineWidth = 2.5;
+      context.lineJoin = "round";
+      context.stroke();
+    };
+
+    new ResizeObserver(draw).observe(canvas);
+  }
+</script>

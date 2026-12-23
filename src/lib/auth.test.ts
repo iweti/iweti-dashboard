@@ -24,28 +24,35 @@ test("normalizes the email and preserves password whitespace", async () => {
   assert.deepEqual(await readLoginRequest(request), { email, password });
 });
 
-test("rejects invalid credentials, malformed JSON and oversized bodies", async () => {
-  for (const body of [
-    { email: [], password },
-    { email, password: 123 },
-    { email, password: "short" },
-    { email, password: "x".repeat(129) },
-    null,
-  ]) {
-    assert.deepEqual(await readLoginRequest(login(JSON.stringify(body))), {
+test("reports invalid fields, malformed JSON and oversized bodies", async () => {
+  assert.deepEqual(
+    await readLoginRequest(login(JSON.stringify({ email: [], password }))),
+    { status: 400, code: "INVALID_EMAIL" },
+  );
+  for (const invalidPassword of [123, "short", "x".repeat(129)]) {
+    assert.deepEqual(
+      await readLoginRequest(
+        login(JSON.stringify({ email, password: invalidPassword })),
+      ),
+      { status: 400, code: "INVALID_PASSWORD_LENGTH" },
+    );
+  }
+  for (const body of ["null", "[]", "{"]) {
+    assert.deepEqual(await readLoginRequest(login(body)), {
       status: 400,
+      code: "INVALID_REQUEST",
     });
   }
 
-  assert.deepEqual(await readLoginRequest(login("{")), { status: 400 });
   assert.deepEqual(
     await readLoginRequest(
       login(JSON.stringify({ email, password: "é".repeat(2500) })),
     ),
-    { status: 413 },
+    { status: 413, code: "REQUEST_TOO_LARGE" },
   );
   assert.deepEqual(await readLoginRequest(login("{}", "text/plain")), {
     status: 415,
+    code: "UNSUPPORTED_CONTENT_TYPE",
   });
 });
 

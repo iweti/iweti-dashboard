@@ -1,0 +1,174 @@
+---
+import FormFeedback from "./FormFeedback.astro";
+
+interface Props {
+  id: string;
+  version?: string;
+  initialSubject?: string;
+  initialBody?: string;
+  sender?: string;
+  subscribers?: number;
+}
+
+const {
+  id,
+  version = "",
+  initialSubject = "",
+  initialBody = "",
+  sender,
+  subscribers = 0,
+} = Astro.props;
+const saved = Boolean(version && initialBody.trim());
+const audience = `${subscribers} ${subscribers === 1 ? "inscrito" : "inscritos"}`;
+---
+
+<div data-campaign-editor>
+  <form method="post" class="editor-form" data-campaign-edit>
+    <input type="hidden" name="id" value={id} />
+    <input type="hidden" name="version" value={version} />
+    <label class="field">
+      Assunto
+      <input name="subject" value={initialSubject} maxlength="150" required />
+    </label>
+    <label class="field">
+      Texto do e-mail
+      <textarea name="body" rows="10" maxlength="8000">{initialBody}</textarea>
+    </label>
+    <div class="editor-actions">
+      <button type="submit" name="intent" value="save">
+        Salvar edição
+      </button>
+      <button
+        type="button"
+        class="secondary"
+        aria-expanded="false"
+        aria-controls="campaign-preview"
+        data-preview-toggle
+      >
+        Visualizar prévia
+      </button>
+    </div>
+    <label class="field">
+      Destinatário do teste
+      <input name="recipient" type="email" value={sender} maxlength="254" />
+    </label>
+    <div class="editor-actions">
+      <button type="submit" name="intent" value="test" class="secondary">
+        Enviar teste
+      </button>
+    </div>
+    <FormFeedback pending="Processando…" />
+  </form>
+  <section
+    id="campaign-preview"
+    class="editor-card"
+    aria-label="Prévia da newsletter"
+    hidden
+  >
+    <h2 class="editor-message"></h2>
+    <p class="editor-message" data-preview-body></p>
+    <p class="editor-meta">
+      A edição enviada a inscritos inclui o link individual de descadastro.
+    </p>
+  </section>
+  {saved &&
+    (subscribers > 0 ? (
+      <form
+        method="post"
+        class="editor-card"
+        data-campaign-dispatch
+        data-saved-campaign
+      >
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="version" value={version} />
+        <input type="hidden" name="subscribers" value={subscribers} />
+        <details>
+          <summary>Revisar disparo para {audience}</summary>
+          <h2 class="editor-message">{initialSubject}</h2>
+          <p class="editor-message">{initialBody}</p>
+          <label class="editor-check">
+            <input type="checkbox" name="confirm" value="yes" required />
+            Confirmo o envio desta edição para {audience}.
+          </label>
+          <button type="submit">Confirmar disparo</button>
+          <FormFeedback pending="Registrando o disparo…" />
+        </details>
+      </form>
+    ) : (
+      <p class="description" data-saved-campaign>
+        Ainda não há inscritos para receber esta edição.
+      </p>
+    ))}
+</div>
+
+<script>
+  import { actions } from "astro:actions";
+  import { bindEditorialForm } from "@/client/editorial-form";
+
+  const editor = document.querySelector<HTMLElement>("[data-campaign-editor]");
+  const edit = editor?.querySelector<HTMLFormElement>("[data-campaign-edit]");
+  const dispatch = editor?.querySelector<HTMLFormElement>(
+    "[data-campaign-dispatch]",
+  );
+  if (editor && edit)
+    bindEditorialForm(edit, actions.editCampaign, undefined, editor);
+  if (editor && dispatch)
+    bindEditorialForm(dispatch, actions.dispatchCampaign, undefined, editor);
+
+  const subjectField = edit?.querySelector<HTMLInputElement>(
+    "input[name=subject]",
+  );
+  const bodyField = edit?.querySelector<HTMLTextAreaElement>(
+    "textarea[name=body]",
+  );
+  const toggle = edit?.querySelector<HTMLButtonElement>(
+    "[data-preview-toggle]",
+  );
+  const preview = document.getElementById("campaign-preview");
+  const subject = preview?.querySelector("h2");
+  const body = preview?.querySelector("[data-preview-body]");
+  const savedCampaign = editor?.querySelector<HTMLElement>(
+    "[data-saved-campaign]",
+  );
+  const confirmation = dispatch?.querySelector<HTMLInputElement>(
+    "input[name=confirm]",
+  );
+  const details = dispatch?.querySelector("details");
+
+  if (
+    edit &&
+    subjectField &&
+    bodyField &&
+    toggle &&
+    preview &&
+    subject &&
+    body
+  ) {
+    const refresh = () => {
+      if (!preview.hidden) {
+        subject.textContent = subjectField.value;
+        body.textContent = bodyField.value;
+      }
+      if (savedCampaign) {
+        savedCampaign.hidden =
+          subjectField.value !== subjectField.defaultValue ||
+          bodyField.value !== bodyField.defaultValue;
+        if (savedCampaign.hidden) {
+          if (confirmation) confirmation.checked = false;
+          if (details) details.open = false;
+        }
+      }
+    };
+
+    toggle.addEventListener("click", () => {
+      preview.hidden = !preview.hidden;
+      toggle.setAttribute("aria-expanded", String(!preview.hidden));
+      toggle.textContent = preview.hidden
+        ? "Visualizar prévia"
+        : "Fechar prévia";
+      refresh();
+    });
+    edit.addEventListener("input", refresh);
+    refresh();
+  }
+</script>

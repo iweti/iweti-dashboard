@@ -1,10 +1,10 @@
-import "server-only";
+import { getSecret } from "astro:env/server";
 import { Pool } from "pg";
 
 let pool: Pool | undefined;
 
 export function database() {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = getSecret("DATABASE_URL");
   if (!connectionString) throw new Error("Configure DATABASE_URL.");
   return (pool ??= new Pool({
     connectionString,

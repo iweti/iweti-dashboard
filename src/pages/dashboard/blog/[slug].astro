@@ -1,0 +1,154 @@
+---
+import { micromark } from "micromark";
+import ArticleEditor from "@/components/ArticleEditor.astro";
+import FormFeedback from "@/components/FormFeedback.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import { getBlogPost, publicationStatus, publicArticleUrl } from "@/lib/blog";
+import { slugPattern } from "@/lib/inputs";
+
+const path = "/dashboard/blog";
+const slug = Astro.params.slug ?? "";
+if (slug.length > 100 || !slugPattern.test(slug)) return Astro.rewrite("/404");
+
+const post = await getBlogPost(slug).catch((error: unknown) => {
+  console.error("Falha ao consultar o artigo.", error);
+  return null;
+});
+if (post === undefined) return Astro.rewrite("/404");
+if (post === null) Astro.response.status = 503;
+
+const archived = Boolean(post?.archivedAt);
+const returnPath = archived ? `${path}?estado=arquivados` : path;
+const site =
+  !archived && post?.publicationAt
+    ? await publicationStatus(slug, post.revision)
+    : null;
+const canArchive =
+  post &&
+  !archived &&
+  !post.published &&
+  (!post.publicationAt || site === "current");
+const articleUrl =
+  post?.published && site === "current" ? publicArticleUrl(slug) : null;
+const feedback: Record<string, string> = {
+  salvo: "Rascunho salvo.",
+  restaurado: "Artigo restaurado como rascunho.",
+  gerando: "Geração do site solicitada.",
+  pendente:
+    "Alteração salva. A geração do site precisa ser solicitada novamente.",
+};
+const result = Astro.url.searchParams.get("resultado");
+const message =
+  result &&
+  Object.hasOwn(feedback, result) &&
+  (site !== "current" || result === "salvo" || result === "restaurado")
+    ? feedback[result]
+    : null;
+const title = archived ? "Artigo arquivado" : "Editar artigo";
+---
+
+<DashboardLayout title={title}>
+  <a class="editor-back" href={returnPath}>
+    Voltar ao blog
+  </a>
+  <h1>{title}</h1>
+  {message && <p role="status">{message}</p>}
+  {!post ? (
+    <p class="description" role="alert">
+      O blog está indisponível. Tente novamente mais tarde.
+    </p>
+  ) : archived ? (
+    <>
+      <article class="editor-card article-preview">
+        <h2>{post.draft.title}</h2>
+        <p class="editor-meta">
+          {post.draft.author} · {post.draft.category} ·{" "}
+          <time datetime={post.draft.date}>
+            {post.draft.date.split("-").reverse().join("/")}
+          </time>
+        </p>
+        {post.draft.description && <p>{post.draft.description}</p>}
+        <div set:html={micromark(post.draft.body)} />
+      </article>
+      <form method="post" class="editor-form" data-article-state>
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="version" value={post.version} />
+        <div class="editor-actions">
+          <button type="submit" name="intent" value="restore">
+            Restaurar como rascunho
+          </button>
+        </div>
+        <FormFeedback pending="Restaurando…" />
+      </form>
+    </>
+  ) : (
+    <>
+      {(site === "pending" || site === "unknown") && (
+        <p class="description">
+          {site === "pending"
+            ? "O site ainda não reflete a última alteração."
+            : "A publicação no site ainda não pôde ser verificada."}
+          <a href={`${path}/${slug}`}>Verificar novamente</a>
+        </p>
+      )}
+      {site === "current" && (
+        <p class="description">
+          {post.published ? "Artigo no ar." : "Artigo retirado do site."}
+          {articleUrl && (
+            <>
+              {" "}
+              <a href={articleUrl}>Abrir artigo</a>
+            </>
+          )}
+        </p>
+      )}
+      {post.published && site === "current" && (
+        <a
+          class="editor-back editor-inline"
+          href={`/dashboard/newsletter/nova?artigo=${slug}`}
+        >
+          Criar edição a partir do artigo
+        </a>
+      )}
+      <ArticleEditor
+        initial={post.draft}
+        slug={slug}
+        version={post.version}
+        published={Boolean(post.published)}
+        showRebuild={site === "pending" || site === "unknown"}
+      />
+      {canArchive && (
+        <details class="editor-card">
+          <summary>Arquivar artigo</summary>
+          <p>
+            O artigo sai da lista de ativos. A versão salva poderá ser
+            restaurada como rascunho.
+          </p>
+          <form method="post" data-article-state>
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="version" value={post.version} />
+            <div class="editor-actions">
+              <button
+                type="submit"
+                name="intent"
+                value="archive"
+                class="secondary"
+              >
+                Confirmar arquivamento
+              </button>
+            </div>
+            <FormFeedback pending="Arquivando…" />
+          </form>
+        </details>
+      )}
+    </>
+  )}
+</DashboardLayout>
+
+<script>
+  import { actions } from "astro:actions";
+  import { bindEditorialForm } from "@/client/editorial-form";
+
+  const form = document.querySelector<HTMLFormElement>("[data-article-state]");
+  if (form) bindEditorialForm(form, actions.saveArticle);
+</script>

@@ -1,0 +1,132 @@
+---
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import { isDashboardOrigin } from "@/lib/auth";
+import { mayProvisionIgluu, provisionIgluu } from "@/lib/igluu-provision";
+import type { FormFeedback } from "@/lib/inputs";
+
+const operator = Astro.locals.sessionEmail;
+if (!mayProvisionIgluu(operator)) return new Response(null, { status: 404 });
+let feedback: FormFeedback | undefined;
+if (Astro.request.method === "POST") {
+  if (!isDashboardOrigin(Astro.request.headers.get("origin"))) {
+    return new Response(null, { status: 403 });
+  }
+  const type = Astro.request.headers.get("content-type")?.split(";")[0];
+  if (type !== "application/x-www-form-urlencoded")
+    return new Response(null, { status: 415 });
+  const body = Astro.request.body?.getReader();
+  const buffer = new Uint8Array(8192);
+  let length = 0;
+  if (body) {
+    for (;;) {
+      const { done, value } = await body.read();
+      if (done) break;
+      if (length + value.byteLength > buffer.byteLength) {
+        await body.cancel();
+        return new Response(null, { status: 413 });
+      }
+      buffer.set(value, length);
+      length += value.byteLength;
+    }
+  }
+  const fields = new FormData();
+  for (const [key, value] of new URLSearchParams(
+    new TextDecoder().decode(buffer.subarray(0, length)),
+  )) {
+    fields.append(key, value);
+  }
+  feedback = await provisionIgluu(fields, operator);
+  if (feedback.message)
+    return Astro.redirect("/dashboard/igluu/nova?criada=1", 303);
+}
+const created = Astro.url.searchParams.get("criada") === "1";
+const days = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+---
+
+<DashboardLayout title="Nova organização Igluu">
+  <a class="editor-back" href="/dashboard?projeto=igluu">
+    Voltar ao Igluu
+  </a>
+  <h1>Nova organização</h1>
+  <p class="description">
+    Cadastre a empresa, o dono e um serviço inicial com um profissional.
+  </p>
+  {created && <p role="status">Organização cadastrada no Igluu.</p>}
+  {feedback?.error && <p role="alert">{feedback.error}</p>}
+  <form class="editor-form" method="post" action="/dashboard/igluu/nova">
+    <label class="field">
+      Nome da empresa
+      <input name="name" required maxlength="120" />
+    </label>
+    <label class="field">
+      Slug
+      <input
+        name="slug"
+        required
+        pattern="[a-z0-9]+(-[a-z0-9]+)*"
+        maxlength="63"
+      />
+    </label>
+    <label class="field">
+      Cidade
+      <input name="city" maxlength="120" />
+    </label>
+    <label class="field">
+      Endereço
+      <input name="address" maxlength="200" />
+    </label>
+    <label class="field">
+      E-mail do dono
+      <input name="ownerEmail" type="email" required maxlength="254" />
+    </label>
+    <label class="field">
+      Senha do dono
+      <input
+        name="ownerPassword"
+        type="password"
+        autocomplete="new-password"
+        required
+        minlength="12"
+        maxlength="256"
+      />
+    </label>
+    <label class="field">
+      Abertura
+      <input name="opensAt" type="time" required />
+    </label>
+    <label class="field">
+      Fechamento
+      <input name="closesAt" type="time" required />
+    </label>
+    <fieldset>
+      <legend>Dias de atendimento</legend>
+      {days.map((day, index) => (
+        <label class="editor-check">
+          <input type="checkbox" name="weekdays" value={index} />
+          {day}
+        </label>
+      ))}
+    </fieldset>
+    <label class="field">
+      Serviço
+      <input name="service" required maxlength="120" />
+    </label>
+    <label class="field">
+      Duração em minutos
+      <input name="duration" type="number" min="15" max="480" required />
+    </label>
+    <label class="field">
+      Preço em reais
+      <input name="price" required inputmode="decimal" />
+    </label>
+    <label class="field">
+      Profissional
+      <input name="professional" required maxlength="120" />
+    </label>
+    <label class="editor-check">
+      <input name="staffAccountsEnabled" type="checkbox" /> Permitir que o dono
+      crie contas de funcionário
+    </label>
+    <button type="submit">Criar organização</button>
+  </form>
+</DashboardLayout>

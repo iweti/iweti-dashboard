@@ -55,7 +55,7 @@ try {
   let inserted = 0;
   for (const { slug, article } of posts) {
     const result = await database.query(
-      `INSERT INTO public.dashboard_blog_posts (slug, draft, published, published_version, publication_at)
+      `INSERT INTO public.nexus_blog_posts (slug, draft, published, published_version, publication_at)
        VALUES ($1, $2, $2, gen_random_uuid(), now()) ON CONFLICT (slug) DO NOTHING`,
       [slug, article],
     );

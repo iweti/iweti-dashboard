@@ -1,0 +1,175 @@
+---
+import type { Article } from "@/lib/blog";
+import FormFeedback from "./FormFeedback.astro";
+
+interface Props {
+  initial: Article;
+  slug?: string;
+  version?: string;
+  published?: boolean;
+  showRebuild?: boolean;
+}
+
+const { initial, slug, version, published, showRebuild } = Astro.props;
+---
+
+<form method="post" class="editor-form" data-article-editor>
+  {version && <input type="hidden" name="version" value={version} />}
+  <label class="field">
+    Título
+    <input name="title" maxlength="180" required value={initial.title} />
+  </label>
+  <label class="field">
+    Endereço do artigo
+    <input
+      name="slug"
+      maxlength="100"
+      pattern="[a-z0-9]+(-[a-z0-9]+)*"
+      placeholder="meu-artigo"
+      value={slug ?? ""}
+      readonly={Boolean(slug)}
+      required
+    />
+  </label>
+  <label class="field">
+    Resumo
+    <textarea
+      name="description"
+      rows="2"
+      maxlength="400"
+    >{initial.description}</textarea>
+  </label>
+  <div class="editor-fields">
+    <label class="field">
+      Autor
+      <input name="author" maxlength="100" value={initial.author} />
+    </label>
+    <label class="field">
+      Categoria
+      <select name="category">
+        <option selected={initial.category === "Guia"}>Guia</option>
+        <option selected={initial.category === "Atualidade"}>Atualidade</option>
+      </select>
+    </label>
+    <label class="field">
+      Data
+      <input name="date" type="date" required value={initial.date} />
+    </label>
+  </div>
+  <label class="field">
+    Texto em Markdown
+    <textarea
+      name="body"
+      class="markdown-input"
+      rows="14"
+      maxlength="50000"
+    >{initial.body}</textarea>
+  </label>
+  <div class="editor-actions">
+    <button
+      type="button"
+      class="secondary"
+      aria-expanded="false"
+      aria-controls="article-preview"
+      data-preview-toggle
+    >
+      Visualizar prévia
+    </button>
+    <button type="submit" name="intent" value="save" class="secondary">
+      Salvar rascunho
+    </button>
+    <button type="submit" name="intent" value="publish">
+      Publicar no site
+    </button>
+    {published && (
+      <button
+        type="submit"
+        name="intent"
+        value="withdraw"
+        formnovalidate
+        class="secondary"
+      >
+        Retirar do ar
+      </button>
+    )}
+    {showRebuild && (
+      <button
+        type="submit"
+        name="intent"
+        value="rebuild"
+        formnovalidate
+        class="secondary"
+      >
+        Solicitar nova geração
+      </button>
+    )}
+  </div>
+  <FormFeedback pending="Salvando…" />
+  <section
+    id="article-preview"
+    class="editor-card article-preview"
+    aria-label="Prévia do artigo"
+    hidden
+  >
+    <h2></h2>
+    <p></p>
+    <div data-markdown-preview></div>
+  </section>
+</form>
+
+<script>
+  import { actions } from "astro:actions";
+  import { micromark } from "micromark";
+  import { bindEditorialForm } from "@/client/editorial-form";
+
+  const form = document.querySelector<HTMLFormElement>("[data-article-editor]");
+  if (form) bindEditorialForm(form, actions.saveArticle);
+
+  const toggle = form?.querySelector<HTMLButtonElement>(
+    "[data-preview-toggle]",
+  );
+  const preview = document.getElementById("article-preview");
+  const title = preview?.querySelector("h2");
+  const description = preview?.querySelector("p");
+  const markdown = preview?.querySelector("[data-markdown-preview]");
+  const titleField = form?.querySelector<HTMLInputElement>("input[name=title]");
+  const descriptionField = form?.querySelector<HTMLTextAreaElement>(
+    "textarea[name=description]",
+  );
+  const bodyField = form?.querySelector<HTMLTextAreaElement>(
+    "textarea[name=body]",
+  );
+
+  if (
+    form &&
+    toggle &&
+    preview &&
+    title &&
+    description &&
+    markdown &&
+    titleField &&
+    descriptionField &&
+    bodyField
+  ) {
+    let frame = 0;
+    const updatePreview = () => {
+      cancelAnimationFrame(frame);
+      if (preview.hidden) return;
+      frame = requestAnimationFrame(() => {
+        title.textContent = titleField.value;
+        description.textContent = descriptionField.value;
+        markdown.innerHTML = micromark(bodyField.value);
+      });
+    };
+
+    toggle.addEventListener("click", () => {
+      preview.hidden = !preview.hidden;
+      toggle.setAttribute("aria-expanded", String(!preview.hidden));
+      toggle.textContent = preview.hidden
+        ? "Visualizar prévia"
+        : "Fechar prévia";
+      updatePreview();
+    });
+    form.addEventListener("input", updatePreview);
+  }
+</script>
