@@ -1,6 +1,9 @@
 node_modules/
-.astro/
-dist/
+.next/
+out/
+/.astro/
+/dist/
+next-env.d.ts
 *.tsbuildinfo
 .env*
 !.env.example
