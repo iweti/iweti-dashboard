@@ -1,0 +1,26 @@
+---
+import ArticleEditor from "@/components/ArticleEditor.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+
+const date = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  dateStyle: "short",
+}).format(new Date());
+---
+
+<DashboardLayout title="Novo artigo">
+  <a class="editor-back" href="/dashboard/blog">
+    Voltar ao blog
+  </a>
+  <h1>Novo artigo</h1>
+  <ArticleEditor
+    initial={{
+      title: "",
+      description: "",
+      author: "IWETI",
+      category: "Guia",
+      date,
+      body: "",
+    }}
+  />
+</DashboardLayout>

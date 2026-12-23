@@ -1,0 +1,102 @@
+---
+import { projects } from "@/lib/projects";
+import NexusIcon from "./NexusIcon.astro";
+
+const editorial = [
+  { href: "/dashboard/blog", name: "Blog", icon: "blog" },
+  { href: "/dashboard/newsletter", name: "Newsletter", icon: "newsletter" },
+  { href: "/dashboard/contato", name: "Mensagens de contato", icon: "contact" },
+] as const;
+
+const pathname = Astro.url.pathname.replace(/\/$/, "");
+const project = Astro.url.searchParams.get("projeto");
+const currentProject =
+  pathname.startsWith("/dashboard/igluu/") ||
+  (pathname === "/dashboard" && projects.some(({ slug }) => slug === project));
+---
+
+<aside class="dashboard-sidebar" data-dashboard-sidebar>
+  <button
+    type="button"
+    class="dashboard-menu"
+    aria-controls="dashboard-navigation"
+    aria-expanded="false"
+    hidden
+  >
+    <NexusIcon name="menu" />
+    Menu
+  </button>
+  <nav id="dashboard-navigation" aria-label="Navegação do painel">
+    <a
+      class="dashboard-nav-link"
+      href="/dashboard"
+      aria-current={
+        pathname === "/dashboard" && !currentProject ? "page" : undefined
+      }
+    >
+      <NexusIcon name="overview" />
+      Visão geral
+    </a>
+    <a
+      class="dashboard-nav-link"
+      href="/dashboard#projetos"
+      aria-current={currentProject ? "location" : undefined}
+    >
+      <NexusIcon name="projects" />
+      Projetos
+    </a>
+    <h2 class="dashboard-nav-heading" id="dashboard-content-heading">
+      Conteúdo
+    </h2>
+    <ul class="dashboard-nav-list" aria-labelledby="dashboard-content-heading">
+      {editorial.map(({ href, name, icon }) => (
+        <li>
+          <a
+            class="dashboard-nav-link"
+            href={href}
+            aria-current={
+              pathname === href || pathname.startsWith(`${href}/`)
+                ? "page"
+                : undefined
+            }
+          >
+            <NexusIcon name={icon} />
+            {name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</aside>
+
+<script>
+  const sidebar = document.querySelector<HTMLElement>(
+    "[data-dashboard-sidebar]",
+  );
+  const toggle = sidebar?.querySelector<HTMLButtonElement>("button");
+  const nav = sidebar?.querySelector<HTMLElement>("nav");
+
+  if (sidebar && toggle && nav) {
+    toggle.hidden = false;
+
+    const isExpanded = () => toggle.getAttribute("aria-expanded") === "true";
+    const setExpanded = (expanded: boolean) => {
+      toggle.setAttribute("aria-expanded", String(expanded));
+    };
+
+    toggle.addEventListener("click", () => setExpanded(!isExpanded()));
+
+    sidebar.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isExpanded() && toggle.offsetWidth > 0) {
+        setExpanded(false);
+        toggle.focus();
+      }
+    });
+
+    nav.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) {
+        setExpanded(false);
+      }
+    });
+  }
+</script>

@@ -1,0 +1,33 @@
+<div class="sign-out" data-sign-out>
+  <button type="button" class="secondary">
+    Sair
+  </button>
+  <p class="form-error" role="alert" hidden></p>
+</div>
+
+<script>
+  const container = document.querySelector("[data-sign-out]");
+  const button = container?.querySelector("button");
+  const error = container?.querySelector<HTMLParagraphElement>("[role=alert]");
+
+  button?.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Saindo…";
+    if (error) error.hidden = true;
+    try {
+      const response = await fetch("/api/auth/sign-out", { method: "POST" });
+      if (response.ok) {
+        window.location.replace("/login");
+        return;
+      }
+    } catch {
+      // O painel fica aberto quando a solicitação falha.
+    }
+    if (error) {
+      error.textContent = "Não foi possível sair. Tente novamente.";
+      error.hidden = false;
+    }
+    button.textContent = "Sair";
+    button.disabled = false;
+  });
+</script>

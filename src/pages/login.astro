@@ -1,0 +1,96 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NexusBrand from "@/components/NexusBrand.astro";
+---
+
+<BaseLayout title="Entrar">
+  <main class="login">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-brand">
+        <NexusBrand />
+      </div>
+      <h1 id="login-title">Entrar no Nexus</h1>
+      <p class="description">Use sua conta da equipe IWETI.</p>
+      <form class="login-form" method="post" aria-busy="false">
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="username"
+            autocapitalize="none"
+            maxlength="254"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="password">Senha</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+        </div>
+        <p class="form-error" role="alert" hidden></p>
+        <button type="submit">Entrar</button>
+      </form>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>(".login-form");
+  const error = form?.querySelector<HTMLParagraphElement>("[role=alert]");
+  const button = form?.querySelector("button");
+  const networkError =
+    "Não foi possível conectar ao serviço de login. Confira sua conexão e tente novamente.";
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!button || !error || button.disabled) return;
+
+    const fields = new FormData(form);
+    const email = String(fields.get("email") ?? "").trim();
+    const password = String(fields.get("password") ?? "");
+    error.hidden = true;
+    form.setAttribute("aria-busy", "true");
+    button.disabled = true;
+    button.textContent = "Entrando…";
+
+    let message = networkError;
+    try {
+      const response = await fetch("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        redirect: "manual",
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (response.ok) {
+        window.location.replace("/dashboard");
+        return;
+      }
+      if (response.type === "opaqueredirect") {
+        message =
+          "O acesso ao painel foi redirecionado. Abra novamente o endereço oficial do Nexus.";
+      } else {
+        const failure = await response.json().catch(() => null);
+        message =
+          typeof failure?.message === "string"
+            ? failure.message
+            : `O serviço de login devolveu um erro (HTTP ${response.status}). Tente novamente.`;
+      }
+    } catch {
+      message = networkError;
+    }
+    error.textContent = message;
+    error.hidden = false;
+    button.textContent = "Entrar";
+    button.disabled = false;
+    form.setAttribute("aria-busy", "false");
+  });
+</script>

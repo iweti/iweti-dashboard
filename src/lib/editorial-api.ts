@@ -1,4 +1,4 @@
-import "server-only";
+import { getSecret } from "astro:env/server";
 import { httpUrl } from "./inputs";
 
 export type ContactSummary = {
@@ -49,8 +49,8 @@ export async function editorialApi<T>(
   method = "GET",
   body?: object,
 ): Promise<T> {
-  const origin = httpUrl(process.env.IWETI_API_URL || "https://api.iweti.com");
-  const key = process.env.IWETI_EDITORIAL_API_KEY;
+  const origin = httpUrl(getSecret("IWETI_API_URL") || "https://api.iweti.com");
+  const key = getSecret("IWETI_EDITORIAL_API_KEY");
   if (!origin || !key)
     throw new EditorialApiError(
       "A integração com a API IWETI precisa ser configurada.",

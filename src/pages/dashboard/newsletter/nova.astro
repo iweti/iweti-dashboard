@@ -1,0 +1,27 @@
+---
+import { randomUUID } from "node:crypto";
+import CampaignEditor from "@/components/CampaignEditor.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import { getBlogPost, publicArticleUrl } from "@/lib/blog";
+import { slugPattern } from "@/lib/inputs";
+
+const article = Astro.url.searchParams.get("artigo");
+const slug = article && slugPattern.test(article) ? article : null;
+const post = slug ? (await getBlogPost(slug))?.published : null;
+const url = slug && publicArticleUrl(slug);
+---
+
+<DashboardLayout title="Nova edição">
+  <a class="editor-back" href="/dashboard/newsletter">
+    Voltar à newsletter
+  </a>
+  <h1>Nova edição</h1>
+  <CampaignEditor
+    id={randomUUID()}
+    sender={Astro.locals.sessionEmail}
+    initialSubject={post?.title.slice(0, 150)}
+    initialBody={
+      post && url ? `${post.description}\n\nLeia o artigo completo: ${url}` : ""
+    }
+  />
+</DashboardLayout>

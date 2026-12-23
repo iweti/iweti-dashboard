@@ -1,0 +1,34 @@
+---
+const paths = {
+  nexus: "M5 6.5h14l2 3H3l2-3zM4 13.5h16M5 17.5h14",
+  overview: "M3.5 3.5h7v7h-7zm10 0h7v7h-7zm-10 10h7v7h-7zm10 0h7v7h-7z",
+  projects:
+    "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  blog: "M8 3.5h7l4 4v13H5v-17zm7 0v5h4M8.5 12h7m-7 4h7",
+  newsletter: "M3 5.5h18v13H3zm0 1 9 7 9-7",
+  contact:
+    "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 3v-3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm3 4h10m-10 4h7",
+  box: "M12 3 4.5 7.5v9L12 21l7.5-4.5v-9zm-7.5 4.5L12 12l7.5-4.5M12 12v9",
+  arrow: "M9 5.5 15.5 12 9 18.5",
+  menu: "M4 6h16M4 12h16M4 18h16",
+} as const;
+
+interface Props {
+  name: keyof typeof paths;
+}
+
+const { name } = Astro.props;
+---
+
+<svg
+  class="nexus-icon"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.65"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d={paths[name]}></path>
+</svg>

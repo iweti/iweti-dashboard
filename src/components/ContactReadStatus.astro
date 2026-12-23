@@ -1,0 +1,41 @@
+---
+import FormFeedback from "./FormFeedback.astro";
+
+interface Props {
+  id: string;
+  read: boolean;
+}
+
+const { id, read } = Astro.props;
+---
+
+<form method="post" data-contact-status>
+  <input type="hidden" name="id" value={id} />
+  <button
+    type="submit"
+    name="intent"
+    value={read ? "unread" : "read"}
+    class="secondary"
+  >
+    {read ? "Marcar como não lida" : "Marcar como lida"}
+  </button>
+  <FormFeedback />
+</form>
+
+<script>
+  import { actions } from "astro:actions";
+  import { bindEditorialForm } from "@/client/editorial-form";
+
+  const form = document.querySelector<HTMLFormElement>("[data-contact-status]");
+  const button = form?.querySelector<HTMLButtonElement>("button[name=intent]");
+  const status = document.getElementById("contact-read-status");
+
+  if (form && button && status) {
+    bindEditorialForm(form, actions.markContact, ({ read }) => {
+      if (typeof read !== "boolean") return;
+      status.textContent = read ? "Lida" : "Não lida";
+      button.value = read ? "unread" : "read";
+      button.textContent = read ? "Marcar como não lida" : "Marcar como lida";
+    });
+  }
+</script>

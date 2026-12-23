@@ -1,4 +1,6 @@
-.next/
+.astro/
+dist/
+.vercel/
 node_modules/
-next-env.d.ts
-package-lock.json
+bun.lock
+AGENTS.md
