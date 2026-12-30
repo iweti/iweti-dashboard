@@ -1,0 +1,94 @@
+---
+import NexusIcon from "@/components/NexusIcon.astro";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import { projects } from "@/lib/projects";
+---
+
+<DashboardLayout title="Projetos">
+  <h1>Projetos</h1>
+
+  <ul class="project-grid" role="list">
+    {projects.map(({ slug, name, description }) => (
+      <li>
+        <a
+          class="project-card"
+          href={`/dashboard?projeto=${slug}`}
+          aria-labelledby={`projeto-${slug}`}
+          aria-describedby={`descricao-${slug}`}
+        >
+          <div class="project-card-icons">
+            <span class="project-card-icon">
+              <NexusIcon name="box" />
+            </span>
+            <NexusIcon name="arrow" />
+          </div>
+          <h2 id={`projeto-${slug}`}>{name}</h2>
+          <p id={`descricao-${slug}`}>{description}</p>
+        </a>
+      </li>
+    ))}
+  </ul>
+</DashboardLayout>
+
+<style>
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .project-card {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .project-card:is(:hover, :focus-visible) {
+    border-color: var(--accent);
+  }
+
+  .project-card:is(:hover, :focus-visible) h2 {
+    color: var(--accent-hover);
+  }
+
+  .project-card-icons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+    color: var(--accent);
+  }
+
+  .project-card-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.625rem;
+    background: #eaf1ff;
+  }
+
+  .project-card h2 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .project-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+</style>
