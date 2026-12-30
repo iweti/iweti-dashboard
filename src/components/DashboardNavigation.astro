@@ -39,8 +39,14 @@ const currentProject =
     </a>
     <a
       class="dashboard-nav-link"
-      href="/dashboard#projetos"
-      aria-current={currentProject ? "location" : undefined}
+      href="/dashboard/projetos"
+      aria-current={
+        pathname === "/dashboard/projetos"
+          ? "page"
+          : currentProject
+            ? "location"
+            : undefined
+      }
     >
       <NexusIcon name="projects" />
       Projetos
